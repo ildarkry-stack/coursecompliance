@@ -101,3 +101,5 @@ Ready-to-copy listing text, release metadata and the remaining submission checkl
 ### Flexible standards
 
 Use Custom checks to require a non-empty general section, count arbitrary elements in selected sections, require a literature section by name, and verify book chapters. Quiz rules match by name or exact activity ID number; add a count rule to require existence. Numeric quiz settings are stored values (0 attempts or 0 minutes means unlimited). Existing exam/resit workflows remain available separately. No content is modified.
+
+Enable **Use only custom checks** in the standard editor to omit the built-in exam/resit and Blueprint checks for that standard. Configure at least one rule first; an empty custom-only standard cannot produce a successful audit. For attempt and time-limit inequalities, unlimited is treated as unbounded.

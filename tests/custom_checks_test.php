@@ -29,6 +29,7 @@ namespace tool_coursecompliance;
  *
  * @covers \tool_coursecompliance\custom_checks
  * @covers \tool_coursecompliance\custom_activity_data
+ * @covers \tool_coursecompliance\scanner
  */
 final class custom_checks_test extends \advanced_testcase {
     /**
@@ -231,6 +232,44 @@ final class custom_checks_test extends \advanced_testcase {
         $this->assertCount(1, $findings);
         $this->assertSame('Practice', $findings[0]['objectname']);
         $this->assertSame('2', $findings[0]['actual']);
+    }
+
+    /**
+     * A custom-only standard produces ordinary findings and course snapshots without fixed exam checks.
+     */
+    public function test_custom_only_scanner(): void {
+        global $DB, $USER;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $category = $this->getDataGenerator()->create_category();
+        $course = $this->getDataGenerator()->create_course(['category' => $category->id]);
+        $config = profile_config::defaults();
+        $config['customonly'] = true;
+        $config['customchecks'] = [$this->rule('course', 'headerdescription')];
+        $profileid = $DB->insert_record('tool_coursecompliance_profile', (object)[
+            'name' => 'Custom standard',
+            'description' => '',
+            'enabled' => 1,
+            'configjson' => profile_config::encode($config),
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+        $scanid = $DB->insert_record('tool_coursecompliance_scan', (object)[
+            'profileid' => $profileid,
+            'categoryid' => $category->id,
+            'userid' => $USER->id,
+            'status' => 'queued',
+            'timecreated' => time(),
+            'scopejson' => json_encode(['courseids' => [(int)$course->id]]),
+        ]);
+        (new scanner())->run($scanid);
+        $findings = array_values($DB->get_records('tool_coursecompliance_result', ['scanid' => $scanid]));
+        $this->assertCount(1, $findings);
+        $this->assertStringStartsWith('CUSTOM_HEADERDESCRIPTION_', $findings[0]->rulecode);
+        $state = $DB->get_record('tool_coursecompliance_course', ['scanid' => $scanid, 'courseid' => $course->id]);
+        $this->assertSame('warning', $state->status);
+        $this->assertSame('complete', $DB->get_field('tool_coursecompliance_scan', 'status', ['id' => $scanid]));
     }
 
     /**

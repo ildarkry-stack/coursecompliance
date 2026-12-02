@@ -81,6 +81,7 @@ final class profile_config {
             'blueprint' => [],
             'blueprintrules' => self::blueprint_rule_defaults(),
             'customchecks' => [],
+            'customonly' => false,
         ];
     }
 

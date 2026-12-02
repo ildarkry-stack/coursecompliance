@@ -99,6 +99,7 @@ final class custom_activity_data {
                 'quizrandom' => (int)$quiz->randomcount,
                 'quizshuffle' => (bool)$quiz->shuffleanswers,
                 'quizdates' => !$quiz->timeopen || !$quiz->timeclose || $quiz->timeclose > $quiz->timeopen,
+                'quizdatesrequired' => $quiz->timeopen > 0 && $quiz->timeclose > $quiz->timeopen,
             ];
         }
         return $result;

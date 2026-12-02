@@ -46,7 +46,7 @@ final class custom_checks {
             ],
             'quiz' => [
                 'mincount', 'maxcount', 'exactcount', 'quizattempts', 'quizminutes', 'quizgrade', 'quizpass',
-                'quizquestions', 'quizrandom', 'quizshuffle', 'quizdates', 'completion', 'availability',
+                'quizquestions', 'quizrandom', 'quizshuffle', 'quizdates', 'quizdatesrequired', 'completion', 'availability',
             ],
         ];
     }
@@ -258,6 +258,7 @@ final class custom_checks {
                         if (
                             self::section_matches($section, $rule)
                             && self::matches($format->get_section_name($section), $rule['sectionfilter'])
+                            && ($rule['scope'] !== 'visible' || $section->visible)
                         ) {
                             $matchingsections[(int)$section->id] = $section;
                         }
@@ -391,7 +392,7 @@ final class custom_checks {
                     continue;
                 }
                 $value = $object[$condition] ?? null;
-                if ($target === 'quiz' && in_array($condition, ['quizshuffle', 'quizdates'], true)) {
+                if ($target === 'quiz' && in_array($condition, ['quizshuffle', 'quizdates', 'quizdatesrequired'], true)) {
                     $value = $quizdata[$object['instance']][$condition] ?? null;
                 }
                 $component = $target === 'quiz' ? 'activity' : $target;
@@ -448,6 +449,14 @@ final class custom_checks {
      */
     private static function numeric_matches(array $rule, float $actual): bool {
         $expected = $rule['expectedvalue'];
+        if (
+            in_array($rule['condition'], ['quizattempts', 'quizminutes'], true)
+            && $rule['operator'] !== 'eq'
+        ) {
+            // Zero represents unlimited, not a smaller finite limit.
+            $actual = $actual == 0 ? INF : $actual;
+            $expected = $expected == 0 ? INF : $expected;
+        }
         return match ($rule['operator']) {
             'min' => $actual >= $expected,
             'max' => $actual <= $expected,
@@ -541,6 +550,18 @@ final class custom_checks {
                 'target' => $target,
                 'condition' => $condition,
             ]);
+        $filters = [];
+        foreach (['module', 'namefilter', 'sectionfilter', 'idfilter'] as $field) {
+            if (!empty($rule[$field])) {
+                $filters[] = $rule[$field];
+            }
+        }
+        if (isset($rule['sectionnumber'])) {
+            $filters[] = get_string('section') . ' ' . $rule['sectionnumber'];
+        }
+        if ($filters) {
+            $message .= ' ' . get_string('customcheck_qualifier', 'tool_coursecompliance') . ': ' . implode(' / ', $filters);
+        }
         return [
             'component' => $component,
             'rulecode' => 'CUSTOM_' . strtoupper($rule['condition']) . '_' . strtoupper($id),

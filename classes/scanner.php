@@ -72,8 +72,12 @@ final class scanner {
 
         $this->exceptions = $this->load_exceptions((int)$profile->id, $courseids);
         $mode = (string)($config['blueprintmode'] ?? 'manual');
-        $manualenabled = $mode !== 'template';
-        $blueprintenabled = $mode !== 'manual';
+        $customonly = !empty($config['customonly']);
+        if ($customonly && !custom_checks::rules($config['customchecks'] ?? [])) {
+            throw new \moodle_exception('customcheck_onlyempty', 'tool_coursecompliance');
+        }
+        $manualenabled = !$customonly && $mode !== 'template';
+        $blueprintenabled = !$customonly && $mode !== 'manual';
         $blueprint = is_array($config['blueprint'] ?? null) ? $config['blueprint'] : [];
         $visualblueprint = $blueprintenabled
             && !empty($blueprint)

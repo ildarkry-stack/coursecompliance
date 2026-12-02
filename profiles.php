@@ -99,6 +99,9 @@ foreach ($profiles as $profile) {
             );
         }
     }
+    if (!empty($config['customonly'])) {
+        $targetchips = [html_writer::span(get_string('customcheck_only', 'tool_coursecompliance'), 'cc-chip')];
+    }
     if (!$targetchips) {
         $targetchips[] = html_writer::span(get_string('courseonlyprofile', 'tool_coursecompliance'), 'cc-chip');
     }
