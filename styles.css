@@ -300,3 +300,41 @@ body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-state-warning { backg
 body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-state-critical { background: #dc3545; }
 body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-state-unknown { background: #6c757d; }
 body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-issue-text { min-width: 0; flex-basis: 12rem; overflow-wrap: anywhere; }
+
+/* Intrinsically sized charts: no native chart canvas can overflow this overview. */
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard .row > div { min-width: 0; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-ring {
+    position: relative;
+    width: 100%;
+    max-width: 15rem;
+    margin: .5rem auto 1rem;
+    aspect-ratio: 1;
+}
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-ring svg,
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-trend-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+}
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-ring-label {
+    position: absolute;
+    inset: 20%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+    line-height: 1.15;
+}
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-ring-label strong { font-size: clamp(1.35rem, 3vw, 2rem); }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-ring-ready { stroke: #198754; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-ring-notice { stroke: #0d6efd; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-ring-warning { stroke: #e3a008; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-ring-critical { stroke: #dc3545; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-ring-unknown { stroke: #6c757d; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-grid { fill: none; stroke: currentColor; stroke-opacity: .15; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-axis { font-size: 10px; text-anchor: end; fill: currentColor; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-line { stroke: #198754; stroke-width: 2; stroke-linejoin: round; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-point { fill: #198754; }

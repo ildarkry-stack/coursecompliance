@@ -162,10 +162,13 @@ final class dashboard_repository_test extends \advanced_testcase {
         $this->assertSame(1, $data['metrics'][0]['value']);
         $this->assertSame(1, $data['metrics'][3]['value']);
         $this->assertCount(2, $data['trendrows']);
-        $this->assertNotEmpty($data['readinesschart']);
-        $this->assertNotEmpty($data['trendchart']);
+        $this->assertNotEmpty($data['segments']);
+        $this->assertTrue($data['trendchart']);
+        $this->assertCount(2, $data['trendpoints']);
         $html = $renderer->render_from_template('tool_coursecompliance/dashboard', $data);
-        $this->assertStringContainsString('cc-dashboard', $html);
+        $this->assertStringContainsString('cc-dashboard-ring', $html);
+        $this->assertStringContainsString('cc-dashboard-trend-svg', $html);
+        $this->assertStringNotContainsString('<canvas', $html);
         $this->assertStringContainsString('&lt;img', $html);
         $this->assertStringNotContainsString($message, $html);
     }

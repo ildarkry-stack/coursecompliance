@@ -117,6 +117,23 @@ final class scanner {
                 }
             }
 
+            foreach (custom_checks::evaluate($course, $config['customchecks'] ?? []) as $problem) {
+                $outcome = $this->store_direct_violation(
+                    $scanid,
+                    (int)$course->id,
+                    $problem['component'],
+                    $problem['rulecode'],
+                    $problem['severity'],
+                    'course',
+                    $problem['objectid'],
+                    $problem['objectname'],
+                    $problem['message'],
+                    $problem['expected'],
+                    $problem['actual']
+                );
+                $this->increment_outcome($totals, $outcome);
+            }
+
             if ($blueprintstates) {
                 $state = $blueprintstates[(int)$course->id] ?? [];
                 $blueprintlocal = [

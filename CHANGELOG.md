@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0-rc1 (2026-12-02)
+
+- Fix overview chart overflow with responsive, intrinsically sized SVG charts and accessible textual data.
+- Introduce configurable course, section and activity checks per standard, independent of Blueprint mode.
+- Add severity, target filters, visibility scope and count conditions. Existing standards remain unchanged by default.
+- No database schema changes; custom findings are read-only and use the existing audit and exception workflow.
+
 ## 1.1.0-rc4 (2026-12-02)
 
 - Redesign the dashboard with live unique-course readiness, current critical issue count, comparable historical trend and a bounded Action Center preview.

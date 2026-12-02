@@ -80,6 +80,7 @@ final class profile_config {
             'blueprintcheckcoursecompletion' => true,
             'blueprint' => [],
             'blueprintrules' => self::blueprint_rule_defaults(),
+            'customchecks' => [],
         ];
     }
 

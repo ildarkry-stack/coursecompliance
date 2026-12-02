@@ -139,6 +139,11 @@ foreach ($profiles as $profile) {
 
     $actions = [];
     $actions[] = html_writer::link(
+        new moodle_url('/admin/tool/coursecompliance/custom_checks.php', ['profileid' => $profile->id]),
+        get_string('customchecks', 'tool_coursecompliance'),
+        ['class' => 'btn btn-sm btn-outline-primary']
+    );
+    $actions[] = html_writer::link(
         new moodle_url('/admin/tool/coursecompliance/blueprint_rules.php', ['profileid' => $profile->id]),
         get_string('configurestandard', 'tool_coursecompliance'),
         ['class' => 'btn btn-sm btn-primary']
