@@ -38,10 +38,26 @@ final class custom_checks {
      */
     public static function conditions(): array {
         return [
-            'course' => ['description', 'idnumber'],
-            'section' => ['description', 'mincount', 'maxcount', 'nonempty', 'visible', 'hidden', 'named'],
-            'activity' => ['description', 'mincount', 'maxcount', 'idnumber', 'completion', 'visible', 'hidden', 'availability'],
+            'course' => ['description', 'idnumber', 'headerdescription'],
+            'section' => ['description', 'mincount', 'maxcount', 'exactcount', 'nonempty', 'visible', 'hidden', 'named'],
+            'activity' => [
+                'description', 'mincount', 'maxcount', 'exactcount', 'idnumber', 'completion',
+                'visible', 'hidden', 'availability', 'bookcontent',
+            ],
+            'quiz' => [
+                'mincount', 'maxcount', 'exactcount', 'quizattempts', 'quizminutes', 'quizgrade', 'quizpass',
+                'quizquestions', 'quizrandom', 'quizshuffle', 'quizdates', 'completion', 'availability',
+            ],
         ];
+    }
+
+    /**
+     * Return numeric quiz properties.
+     *
+     * @return array Numeric condition names.
+     */
+    public static function numeric_conditions(): array {
+        return ['quizattempts', 'quizminutes', 'quizgrade', 'quizpass', 'quizquestions', 'quizrandom'];
     }
 
     /**
@@ -68,26 +84,55 @@ final class custom_checks {
         $module = (string)($rule['module'] ?? '');
         $scope = (string)($rule['scope'] ?? 'all');
         $threshold = (int)($rule['threshold'] ?? 0);
+        $sectionnumber = (int)($rule['sectionnumber'] ?? -1);
+        $idfilter = trim((string)($rule['idfilter'] ?? ''));
+        $operator = (string)($rule['operator'] ?? 'eq');
+        $expected = $rule['expectedvalue'] ?? 0;
+        $persection = !empty($rule['persection']);
+        $countcheck = in_array($condition, ['mincount', 'maxcount', 'exactcount'], true);
+        $numeric = in_array($condition, self::numeric_conditions(), true);
         if (
             !in_array($condition, self::conditions()[$target] ?? [], true)
             || !in_array($severity, ['critical', 'warning', 'notice'], true)
             || !in_array($scope, ['all', 'visible', 'hidden'], true)
-            || $threshold < 0 || $threshold > 10000
+            || ($countcheck && ($threshold < 0 || $threshold > 10000))
+            || $sectionnumber < -1 || $sectionnumber > 10000
+            || ($condition === 'bookcontent' && $module !== 'book')
+            || ($numeric && (!is_numeric($expected) || !is_finite((float)$expected) || $expected < 0 || $expected > 1000000))
+            || ($numeric && !in_array($operator, ['eq', 'min', 'max'], true))
             || ($target === 'activity' && !preg_match('/^(?:[a-z][a-z0-9_]{0,40})?$/D', $module))
         ) {
             return null;
         }
-        return [
+        $normalized = [
             'target' => $target,
             'condition' => $condition,
-            'module' => $target === 'activity' ? $module : '',
+            'module' => $target === 'quiz' ? 'quiz' : ($target === 'activity' ? $module : ''),
             'namefilter' => $target === 'course' ? '' : trim((string)($rule['namefilter'] ?? '')),
-            'sectionfilter' => $target === 'activity' ? trim((string)($rule['sectionfilter'] ?? '')) : '',
+            'sectionfilter' => in_array($target, ['activity', 'quiz'], true) ? trim((string)($rule['sectionfilter'] ?? '')) : '',
             'scope' => $target === 'course' ? 'all' : $scope,
             'general' => $target === 'course' ? 0 : (int)!empty($rule['general']),
-            'threshold' => in_array($condition, ['mincount', 'maxcount'], true) ? $threshold : 0,
+            'threshold' => $countcheck ? $threshold : 0,
             'severity' => $severity,
         ];
+        // Only persist non-default extensions so existing rule identities remain stable.
+        if ($target !== 'course' && $sectionnumber >= 0) {
+            $normalized['sectionnumber'] = $sectionnumber;
+            if ($sectionnumber === 0) {
+                $normalized['general'] = 1;
+            }
+        }
+        if (in_array($target, ['activity', 'quiz'], true) && $idfilter !== '') {
+            $normalized['idfilter'] = $idfilter;
+        }
+        if (in_array($target, ['activity', 'quiz'], true) && $countcheck && $persection) {
+            $normalized['persection'] = 1;
+        }
+        if ($numeric) {
+            $normalized['operator'] = $operator;
+            $normalized['expectedvalue'] = (float)$expected;
+        }
+        return $normalized;
     }
 
     /**
@@ -154,6 +199,8 @@ final class custom_checks {
         $format = \core_courseformat\base::instance($course);
         $installed = self::modules();
         $intros = [];
+        $quizdata = null;
+        $bookdata = null;
         $cmsbysection = [];
         $activities = [];
         foreach ($modinfo->get_cms() as $cm) {
@@ -178,16 +225,18 @@ final class custom_checks {
             }
 
             $objects = [];
+            $matchingsections = [];
             if ($target === 'course') {
                 $objects[] = [
                     'id' => (int)$course->id,
                     'name' => $course->fullname,
                     'description' => $course->summary ?? '',
                     'idnumber' => $course->idnumber ?? '',
+                    'headerdescription' => self::has_content((string)($sections[0]->summary ?? '')),
                 ];
             } else if ($target === 'section') {
                 foreach ($sections as $section) {
-                    if (!$rule['general'] && (int)$section->section === 0) {
+                    if (!self::section_matches($section, $rule)) {
                         continue;
                     }
                     $name = $format->get_section_name($section);
@@ -204,11 +253,22 @@ final class custom_checks {
                     ];
                 }
             } else {
+                if (!empty($rule['persection'])) {
+                    foreach ($sections as $section) {
+                        if (
+                            self::section_matches($section, $rule)
+                            && self::matches($format->get_section_name($section), $rule['sectionfilter'])
+                        ) {
+                            $matchingsections[(int)$section->id] = $section;
+                        }
+                    }
+                }
                 foreach ($activities as $cm) {
                     $section = $sections[$cm->sectionnum];
                     if (
-                        (!$rule['general'] && (int)$section->section === 0)
+                        !self::section_matches($section, $rule)
                         || ($module !== '' && $module !== $cm->modname)
+                        || (!empty($rule['idfilter']) && $rule['idfilter'] !== (string)$cm->idnumber)
                         || !self::matches($cm->name, $rule['namefilter'])
                         || !self::matches($format->get_section_name($section), $rule['sectionfilter'])
                         || !self::in_scope((bool)$section->visible && (bool)$cm->visible, $rule['scope'])
@@ -237,8 +297,17 @@ final class custom_checks {
                         }
                         $description = $intros[$cm->modname][$cm->instance]->intro ?? null;
                     }
+                    if ($condition === 'bookcontent' && $bookdata === null) {
+                        $bookdata = custom_activity_data::books((int)$course->id);
+                    }
+                    if ($target === 'quiz' && $quizdata === null) {
+                        $quizdata = custom_activity_data::quizzes((int)$course->id);
+                    }
                     $objects[] = [
                         'id' => (int)$cm->id,
+                        'sectionid' => (int)$section->id,
+                        'instance' => (int)$cm->instance,
+                        'bookcontent' => $condition === 'bookcontent' ? ($bookdata[$cm->instance] ?? false) : null,
                         'name' => $cm->name,
                         'description' => $description,
                         'idnumber' => $cm->idnumber,
@@ -249,10 +318,45 @@ final class custom_checks {
                 }
             }
 
-            if (in_array($condition, ['mincount', 'maxcount'], true)) {
+            if (in_array($condition, ['mincount', 'maxcount', 'exactcount'], true)) {
+                if (!empty($rule['persection'])) {
+                    $sectioncounts = array_fill_keys(array_keys($matchingsections), 0);
+                    foreach ($objects as $object) {
+                        $sectionid = $object['sectionid'];
+                        if (isset($sectioncounts[$sectionid])) {
+                            $sectioncounts[$sectionid]++;
+                        }
+                    }
+                    if (!$matchingsections && $rule['threshold'] > 0 && $condition !== 'maxcount') {
+                        yield self::finding(
+                            $rule,
+                            $id,
+                            'course',
+                            (int)$course->id,
+                            $course->fullname,
+                            (string)$rule['threshold'],
+                            '0'
+                        );
+                    }
+                    foreach ($matchingsections as $sectionid => $section) {
+                        $count = $sectioncounts[$sectionid];
+                        if (!self::count_matches($condition, $count, $rule['threshold'])) {
+                            yield self::finding(
+                                $rule,
+                                $id,
+                                'section',
+                                $sectionid,
+                                $format->get_section_name($section),
+                                (string)$rule['threshold'],
+                                (string)$count
+                            );
+                        }
+                    }
+                    continue;
+                }
                 $count = count($objects);
                 $threshold = $rule['threshold'];
-                if (($condition === 'mincount' && $count < $threshold) || ($condition === 'maxcount' && $count > $threshold)) {
+                if (!self::count_matches($condition, $count, $threshold)) {
                     yield self::finding(
                         $rule,
                         $id,
@@ -266,7 +370,31 @@ final class custom_checks {
                 continue;
             }
             foreach ($objects as $object) {
+                if ($target === 'quiz' && in_array($condition, self::numeric_conditions(), true)) {
+                    $actual = $quizdata[$object['instance']][$condition] ?? null;
+                    if ($actual === null) {
+                        yield self::finding(
+                            $rule, $id, 'activity', $object['id'], $object['name'], 'unsupported', '', 'notice'
+                        );
+                    } else if (!self::numeric_matches($rule, (float)$actual)) {
+                        yield self::finding(
+                            $rule,
+                            $id,
+                            'activity',
+                            $object['id'],
+                            $object['name'],
+                            get_string('customcheck_operator_' . $rule['operator'], 'tool_coursecompliance')
+                                . ' ' . $rule['expectedvalue'],
+                            (string)$actual
+                        );
+                    }
+                    continue;
+                }
                 $value = $object[$condition] ?? null;
+                if ($target === 'quiz' && in_array($condition, ['quizshuffle', 'quizdates'], true)) {
+                    $value = $quizdata[$object['instance']][$condition] ?? null;
+                }
+                $component = $target === 'quiz' ? 'activity' : $target;
                 if ($condition === 'hidden') {
                     $value = !$object['visible'];
                 } else if ($condition === 'description' && $value !== null) {
@@ -275,12 +403,56 @@ final class custom_checks {
                     $value = trim((string)$value) !== '';
                 }
                 if ($value === null) {
-                    yield self::finding($rule, $id, $target, $object['id'], $object['name'], 'unsupported', '', 'notice');
+                    yield self::finding($rule, $id, $component, $object['id'], $object['name'], 'unsupported', '', 'notice');
                 } else if (!$value) {
                     yield self::finding($rule, $id, $target, $object['id'], $object['name'], 'yes', 'no');
                 }
             }
         }
+    }
+
+    /**
+     * Match a section number and general section setting.
+     *
+     * @param \section_info $section Section information.
+     * @param array $rule Rule.
+     * @return bool Match.
+     */
+    private static function section_matches(\section_info $section, array $rule): bool {
+        return (!isset($rule['sectionnumber']) || (int)$section->section === $rule['sectionnumber'])
+            && ($rule['general'] || (int)$section->section !== 0);
+    }
+
+    /**
+     * Evaluate count comparison.
+     *
+     * @param string $condition Condition.
+     * @param int $count Actual count.
+     * @param int $threshold Expected count.
+     * @return bool Whether condition is satisfied.
+     */
+    private static function count_matches(string $condition, int $count, int $threshold): bool {
+        return match ($condition) {
+            'mincount' => $count >= $threshold,
+            'maxcount' => $count <= $threshold,
+            default => $count === $threshold,
+        };
+    }
+
+    /**
+     * Evaluate numeric comparison.
+     *
+     * @param array $rule Rule.
+     * @param float $actual Actual value.
+     * @return bool Whether condition is satisfied.
+     */
+    private static function numeric_matches(array $rule, float $actual): bool {
+        $expected = $rule['expectedvalue'];
+        return match ($rule['operator']) {
+            'min' => $actual >= $expected,
+            'max' => $actual <= $expected,
+            default => abs($actual - $expected) < 0.00001,
+        };
     }
 
     /**

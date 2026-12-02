@@ -98,7 +98,10 @@ echo \tool_coursecompliance\ui::primary_navigation('standards');
 echo \tool_coursecompliance\ui::standards_navigation('profiles');
 echo $OUTPUT->heading(format_string($profile->name));
 echo html_writer::tag('p', get_string('customcheck_intro', 'tool_coursecompliance'));
-echo html_writer::link(new moodle_url('/admin/tool/coursecompliance/profiles.php'), get_string('standards', 'tool_coursecompliance'));
+echo html_writer::link(
+    new moodle_url('/admin/tool/coursecompliance/profiles.php'),
+    get_string('standards', 'tool_coursecompliance')
+);
 
 if ($rules) {
     $table = new html_table();
@@ -116,10 +119,23 @@ if ($rules) {
             $target .= ' / ' . s($rule['module']);
         }
         $condition = get_string('customcheck_' . $rule['condition'], 'tool_coursecompliance');
-        if (in_array($rule['condition'], ['mincount', 'maxcount'], true)) {
+        if (in_array($rule['condition'], ['mincount', 'maxcount', 'exactcount'], true)) {
             $condition .= ': ' . $rule['threshold'];
         }
+        if (in_array($rule['condition'], \tool_coursecompliance\custom_checks::numeric_conditions(), true)) {
+            $condition .= ' · ' . get_string('customcheck_operator_' . $rule['operator'], 'tool_coursecompliance')
+                . ' ' . $rule['expectedvalue'];
+        }
         $scope = get_string('customcheck_scope_' . $rule['scope'], 'tool_coursecompliance');
+        if (isset($rule['sectionnumber'])) {
+            $scope .= html_writer::div(get_string('section') . ' ' . $rule['sectionnumber']);
+        }
+        if (!empty($rule['idfilter'])) {
+            $scope .= html_writer::div(s($rule['idfilter']));
+        }
+        if (!empty($rule['persection'])) {
+            $scope .= html_writer::div(get_string('customcheck_persection', 'tool_coursecompliance'));
+        }
         if ($rule['namefilter'] !== '') {
             $scope .= html_writer::div(s($rule['namefilter']));
         }

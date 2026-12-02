@@ -28,6 +28,7 @@ namespace tool_coursecompliance;
  * Custom check regression tests.
  *
  * @covers \tool_coursecompliance\custom_checks
+ * @covers \tool_coursecompliance\custom_activity_data
  */
 final class custom_checks_test extends \advanced_testcase {
     /**
@@ -115,6 +116,121 @@ final class custom_checks_test extends \advanced_testcase {
         $findings = iterator_to_array(custom_checks::evaluate($course, [$rule]), false);
         $this->assertCount(1, $findings);
         $this->assertSame('notice', $findings[0]['severity']);
+    }
+
+    /**
+     * The header rule checks section zero, not the course summary or other sections.
+     */
+    public function test_header_description(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course(['summary' => 'Course summary']);
+        $rule = $this->rule('course', 'headerdescription');
+        $this->assertCount(1, iterator_to_array(custom_checks::evaluate($course, [$rule]), false));
+        $DB->set_field('course_sections', 'summary', '<p>Welcome</p>', [
+            'course' => $course->id,
+            'section' => 0,
+        ]);
+        rebuild_course_cache($course->id, true);
+        $this->assertSame([], iterator_to_array(custom_checks::evaluate($course, [$rule]), false));
+    }
+
+    /**
+     * Exact counts use each selected section, including sections without matching activities.
+     */
+    public function test_exact_and_per_section_counts(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->create_module('page', [
+            'course' => $course->id, 'section' => 1,
+        ]);
+        $this->getDataGenerator()->create_module('page', [
+            'course' => $course->id, 'section' => 1,
+        ]);
+        $this->getDataGenerator()->create_module('forum', [
+            'course' => $course->id, 'section' => 2,
+        ]);
+        $DB->set_field('course_sections', 'name', 'Theory A', ['course' => $course->id, 'section' => 1]);
+        $DB->set_field('course_sections', 'name', 'Theory B', ['course' => $course->id, 'section' => 2]);
+        rebuild_course_cache($course->id, true);
+        $total = $this->rule('activity', 'exactcount', ['module' => 'page', 'threshold' => 2]);
+        $this->assertSame([], iterator_to_array(custom_checks::evaluate($course, [$total]), false));
+        $each = $this->rule('activity', 'mincount', [
+            'module' => 'page', 'sectionfilter' => 'theory', 'threshold' => 1, 'persection' => 1,
+        ]);
+        $findings = iterator_to_array(custom_checks::evaluate($course, [$each]), false);
+        $this->assertCount(1, $findings);
+        $this->assertSame('Theory B', $findings[0]['objectname']);
+        $this->assertSame('0', $findings[0]['actual']);
+        $literature = $this->rule('section', 'mincount', ['namefilter' => 'Literature', 'threshold' => 1]);
+        $this->assertCount(1, iterator_to_array(custom_checks::evaluate($course, [$literature]), false));
+        $DB->set_field('course_sections', 'name', 'Literature', ['course' => $course->id, 'section' => 2]);
+        rebuild_course_cache($course->id, true);
+        $this->assertSame([], iterator_to_array(custom_checks::evaluate($course, [$literature]), false));
+    }
+
+    /**
+     * Books are checked for missing or empty chapters, not for chapter names or counts.
+     */
+    public function test_book_chapters(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $book = $this->getDataGenerator()->create_module('book', ['course' => $course->id, 'section' => 1]);
+        $rule = $this->rule('activity', 'bookcontent', ['module' => 'book']);
+        $DB->delete_records('book_chapters', ['bookid' => $book->id]);
+        $this->assertCount(1, iterator_to_array(custom_checks::evaluate($course, [$rule]), false));
+        $chapter = $DB->insert_record('book_chapters', (object)[
+            'bookid' => $book->id,
+            'pagenum' => 1,
+            'title' => 'Chapter',
+            'content' => '<p>&nbsp;</p>',
+            'importsrc' => '',
+        ]);
+        $this->assertCount(1, iterator_to_array(custom_checks::evaluate($course, [$rule]), false));
+        $DB->set_field('book_chapters', 'content', '<p>Content</p>', ['id' => $chapter]);
+        $this->assertSame([], iterator_to_array(custom_checks::evaluate($course, [$rule]), false));
+    }
+
+    /**
+     * Arbitrary assessments can have independent numeric settings and exact ID filters.
+     */
+    public function test_independent_quiz_settings(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $practice = $this->getDataGenerator()->create_module('quiz', [
+            'course' => $course->id, 'section' => 1, 'name' => 'Practice',
+            'attempts' => 3, 'timelimit' => 1800,
+        ]);
+        $exam = $this->getDataGenerator()->create_module('quiz', [
+            'course' => $course->id, 'section' => 1, 'name' => 'Final',
+            'attempts' => 1, 'timelimit' => 1800,
+        ]);
+        $DB->set_field('course_modules', 'idnumber', 'practice', ['id' => $practice->cmid]);
+        $DB->set_field('course_modules', 'idnumber', 'final', ['id' => $exam->cmid]);
+        rebuild_course_cache($course->id, true);
+        $rules = [
+            $this->rule('quiz', 'quizattempts', ['idfilter' => 'practice', 'expectedvalue' => 3]),
+            $this->rule('quiz', 'quizattempts', ['idfilter' => 'final', 'expectedvalue' => 1]),
+            $this->rule('quiz', 'quizminutes', ['expectedvalue' => 30]),
+            $this->rule('quiz', 'exactcount', ['idfilter' => 'practice', 'threshold' => 1]),
+        ];
+        $this->assertSame([], iterator_to_array(custom_checks::evaluate($course, $rules), false));
+        $DB->set_field('quiz', 'attempts', 2, ['id' => $practice->id]);
+        $findings = iterator_to_array(custom_checks::evaluate($course, $rules), false);
+        $this->assertCount(1, $findings);
+        $this->assertSame('Practice', $findings[0]['objectname']);
+        $this->assertSame('2', $findings[0]['actual']);
     }
 
     /**

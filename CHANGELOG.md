@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0-rc2 (2026-12-02)
+
+- Add direct general-section description check, exact counts, section-number and activity ID filters, and per-section counts.
+- Check book chapter presence and non-empty content without enforcing pedagogical structure.
+- Add independently configurable checks for arbitrary quizzes selected by name or activity ID number, including numeric settings and question counts.
+- Fix coding-style warning in the custom-check management page. No schema changes.
+
 ## 1.2.0-rc1 (2026-12-02)
 
 - Fix overview chart overflow with responsive, intrinsically sized SVG charts and accessible textual data.

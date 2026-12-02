@@ -72,7 +72,19 @@ final class custom_check_form extends \moodleform {
         $mform->disabledIf('namefilter', 'target', 'eq', 'course');
         $mform->addElement('text', 'sectionfilter', get_string('customcheck_sectionfilter', 'tool_coursecompliance'));
         $mform->setType('sectionfilter', PARAM_TEXT);
-        $mform->disabledIf('sectionfilter', 'target', 'neq', 'activity');
+        $mform->disabledIf('sectionfilter', 'target', 'eq', 'course');
+        $mform->disabledIf('sectionfilter', 'target', 'eq', 'section');
+        $mform->addElement('text', 'sectionnumber', get_string('customcheck_sectionnumber', 'tool_coursecompliance'));
+        $mform->setType('sectionnumber', PARAM_INT);
+        $mform->setDefault('sectionnumber', -1);
+        $mform->disabledIf('sectionnumber', 'target', 'eq', 'course');
+        $mform->addElement('text', 'idfilter', get_string('customcheck_idfilter', 'tool_coursecompliance'));
+        $mform->setType('idfilter', PARAM_TEXT);
+        $mform->disabledIf('idfilter', 'target', 'eq', 'course');
+        $mform->disabledIf('idfilter', 'target', 'eq', 'section');
+        $mform->addElement('advcheckbox', 'persection', get_string('customcheck_persection', 'tool_coursecompliance'));
+        $mform->disabledIf('persection', 'target', 'eq', 'course');
+        $mform->disabledIf('persection', 'target', 'eq', 'section');
         $mform->addElement('advcheckbox', 'general', get_string('customcheck_general', 'tool_coursecompliance'));
         $mform->setDefault('general', 1);
         $mform->disabledIf('general', 'target', 'eq', 'course');
@@ -85,6 +97,16 @@ final class custom_check_form extends \moodleform {
         $mform->addElement('text', 'threshold', get_string('customcheck_threshold', 'tool_coursecompliance'));
         $mform->setType('threshold', PARAM_INT);
         $mform->setDefault('threshold', 1);
+        $operators = [];
+        foreach (['eq', 'min', 'max'] as $operator) {
+            $operators[$operator] = get_string('customcheck_operator_' . $operator, 'tool_coursecompliance');
+        }
+        $mform->addElement('select', 'operator', get_string('customcheck_operator', 'tool_coursecompliance'), $operators);
+        $mform->disabledIf('operator', 'target', 'neq', 'quiz');
+        $mform->addElement('text', 'expectedvalue', get_string('customcheck_expectedvalue', 'tool_coursecompliance'));
+        $mform->setType('expectedvalue', PARAM_FLOAT);
+        $mform->setDefault('expectedvalue', 0);
+        $mform->disabledIf('expectedvalue', 'target', 'neq', 'quiz');
         $severity = [];
         foreach (['critical', 'warning', 'notice'] as $value) {
             $severity[$value] = get_string('severity_' . $value, 'tool_coursecompliance');
