@@ -1,12 +1,12 @@
 # Release-candidate QA plan
 
-This document describes the final manual checks recommended before publishing CourseCompliance 1.0.
+This document describes the final manual checks recommended before publishing CourseRadar 1.0.
 
 ## Environment coverage
 
 Run the automated GitHub Actions workflow and require all jobs to pass for Moodle 5.0, 5.1 and 5.2. The compatibility matrix covers supported PHP versions and both PostgreSQL and MySQL.
 
-On at least one representative site, enable Moodle developer debugging and confirm that installation, upgrade, navigation and normal plugin use do not produce notices, warnings or deprecated API messages attributable to CourseCompliance.
+On at least one representative site, enable Moodle developer debugging and confirm that installation, upgrade, navigation and normal plugin use do not produce notices, warnings or deprecated API messages attributable to CourseRadar.
 
 ## Installation and upgrade
 
@@ -42,11 +42,11 @@ A failed worker must be retryable without deleting completed worker results. A f
 
 ## Privacy and deletion
 
-Run the Privacy API regression suite. Manually confirm that the Moodle data-privacy tooling can discover and export an administrator who has started an audit or created an operation/exception. Bulk deletion must remove only the approved users' CourseCompliance-owned records and preserve other administrators' records.
+Run the Privacy API regression suite. Manually confirm that the Moodle data-privacy tooling can discover and export an administrator who has started an audit or created an operation/exception. Bulk deletion must remove only the approved users' CourseRadar-owned records and preserve other administrators' records.
 
 ## Accessibility and UI
 
-Check the plugin with the Boost theme at desktop and narrow/mobile widths. Verify keyboard navigation, visible focus, table readability, labelled navigation regions, form labels, notification semantics and sufficient contrast. CourseCompliance CSS must remain scoped to the plugin pages.
+Check the plugin with the Boost theme at desktop and narrow/mobile widths. Verify keyboard navigation, visible focus, table readability, labelled navigation regions, form labels, notification semantics and sufficient contrast. CourseRadar CSS must remain scoped to the plugin pages.
 
 ## Release package
 

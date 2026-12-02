@@ -1,0 +1,128 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+    @template tool_coursecompliance/dashboard
+
+    Read-only CourseRadar overview.
+
+    Example context (json):
+    {
+        "metrics": [{"label": "Audited courses", "value": 0, "tone": "info"}],
+        "hasdata": false,
+        "hasissues": false,
+        "queue": 0,
+        "enabledprofiles": 0,
+        "actionurl": "#",
+        "readinessurl": "#",
+        "newissuesurl": "#"
+    }
+}}
+<div class="cc-dashboard">
+    <div class="cc-dashboard-heading d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h4 mb-1">{{#str}}dashboard_overview, tool_coursecompliance{{/str}}</h2>
+            <div class="text-muted small">{{#str}}dashboard_scope, tool_coursecompliance{{/str}}</div>
+        </div>
+        <a href="{{readinessurl}}" class="btn btn-outline-primary btn-sm">{{#str}}openreadiness, tool_coursecompliance{{/str}}</a>
+    </div>
+    <div class="row g-3 mb-4">
+        {{#metrics}}
+        <div class="col-6 col-xl-3">
+            <div class="cc-dashboard-metric cc-dashboard-tone-{{tone}} h-100">
+                <div class="text-muted small fw-semibold">{{label}}</div>
+                <div class="cc-dashboard-value">{{value}}</div>
+                {{#url}}
+                <a class="small" href="{{url}}">{{#str}}viewproblems, tool_coursecompliance{{/str}}</a>
+                {{/url}}
+            </div>
+        </div>
+        {{/metrics}}
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-5">
+            <section class="cc-dashboard-panel h-100">
+                <h3 class="h5">{{#str}}coursereadinessreport, tool_coursecompliance{{/str}}</h3>
+                {{#hasdata}}
+                <div class="cc-dashboard-percent">{{percent}}% <span class="small text-muted fw-normal">{{#str}}ready, tool_coursecompliance{{/str}}</span></div>
+                <div class="cc-dashboard-chart">{{{readinesschart}}}</div>
+                <ul class="list-unstyled mb-0">
+                    {{#states}}
+                    <li class="cc-dashboard-state d-flex align-items-center gap-2">
+                        <span class="cc-dashboard-dot cc-dashboard-state-{{tone}}" aria-hidden="true"></span>
+                        <span class="flex-grow-1">{{label}}</span>
+                        <strong>{{count}}</strong>
+                        <span class="text-muted small">{{percent}}%</span>
+                    </li>
+                    {{/states}}
+                </ul>
+                {{/hasdata}}
+                {{^hasdata}}
+                <p class="cc-empty-state">{{#str}}dashboard_nodata, tool_coursecompliance{{/str}}</p>
+                {{/hasdata}}
+            </section>
+        </div>
+        <div class="col-12 col-xl-7">
+            <section class="cc-dashboard-panel h-100">
+                <h3 class="h5">{{#str}}dashboard_trend, tool_coursecompliance{{/str}}</h3>
+                <p class="text-muted small">{{#str}}dashboard_trendhelp, tool_coursecompliance{{/str}}</p>
+                {{#trendscope}}<p class="small fw-semibold">{{trendscope}}</p>{{/trendscope}}
+                {{#trendchart}}
+                <div class="cc-dashboard-chart">{{{trendchart}}}</div>
+                <details>
+                    <summary class="small">{{#str}}dashboard_trendtable, tool_coursecompliance{{/str}}</summary>
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th scope="col">{{#str}}date{{/str}}</th><th scope="col">{{#str}}coursereadinesspercent, tool_coursecompliance{{/str}}</th></tr></thead>
+                        <tbody>{{#trendrows}}<tr><td>{{date}}</td><td>{{percent}}%</td></tr>{{/trendrows}}</tbody>
+                    </table>
+                </details>
+                {{/trendchart}}
+                {{^trendchart}}
+                <p class="cc-empty-state">{{#str}}dashboard_notrend, tool_coursecompliance{{/str}}</p>
+                {{/trendchart}}
+            </section>
+        </div>
+    </div>
+    <section class="cc-dashboard-panel mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h3 class="h5 mb-0">{{#str}}actioncenter, tool_coursecompliance{{/str}}</h3>
+            <a href="{{actionurl}}" class="btn btn-outline-primary btn-sm">{{#str}}dashboard_allissues, tool_coursecompliance{{/str}}</a>
+        </div>
+        {{#hasissues}}
+        <p class="text-muted small">{{#str}}dashboard_issuehelp, tool_coursecompliance{{/str}}</p>
+        <ul class="list-unstyled mb-2">
+            {{#issues}}
+            <li class="cc-dashboard-issue d-flex flex-wrap align-items-start gap-2">
+                <span class="cc-dashboard-dot cc-dashboard-state-{{severity}}" aria-hidden="true"></span>
+                <div class="flex-grow-1 cc-dashboard-issue-text">
+                    <div class="small fw-semibold">{{severitylabel}} · {{course}}</div>
+                    <div>{{message}}</div>
+                </div>
+                <a class="btn btn-outline-secondary btn-sm" href="{{url}}">{{#str}}viewproblems, tool_coursecompliance{{/str}}</a>
+            </li>
+            {{/issues}}
+        </ul>
+        <a class="small" href="{{newissuesurl}}">{{#str}}newissues, tool_coursecompliance{{/str}}</a>
+        {{/hasissues}}
+        {{^hasissues}}
+            {{#hasdata}}<p class="mb-0">{{#str}}dashboard_noissues, tool_coursecompliance{{/str}}</p>{{/hasdata}}
+            {{^hasdata}}<p class="text-muted mb-0">{{#str}}dashboard_nodata, tool_coursecompliance{{/str}}</p>{{/hasdata}}
+        {{/hasissues}}
+    </section>
+    <div class="d-flex flex-wrap gap-3 mb-4 small text-muted">
+        <span>{{#str}}enabledstandards, tool_coursecompliance{{/str}}: <strong>{{enabledprofiles}}</strong></span>
+        <span>{{#str}}backgroundqueue, tool_coursecompliance{{/str}}: <strong>{{queue}}</strong></span>
+    </div>
+</div>

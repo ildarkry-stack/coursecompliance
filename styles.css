@@ -1,4 +1,4 @@
-/* Course Compliance visual system. */
+/* CourseRadar visual system. */
 body[id^="page-admin-tool-coursecompliance"] {
     --cc-border: #e3e8ef;
     --cc-surface: #fff;
@@ -272,3 +272,31 @@ body[id^="page-admin-tool-coursecompliance"] .cc-form-group-title {
 .path-admin-tool-coursecompliance .cc-course-picker-table tbody tr:has(input:checked) {
     background: color-mix(in srgb, var(--bs-primary) 8%, transparent);
 }
+
+/* CourseRadar overview, scoped to the dashboard. */
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-panel,
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-metric {
+    padding: 1.15rem;
+    border: 1px solid var(--cc-border);
+    border-radius: var(--cc-radius);
+    background: var(--bs-body-bg, var(--cc-surface));
+    box-shadow: 0 4px 18px rgba(16, 24, 40, .045);
+    min-width: 0;
+}
+
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-metric { border-top: 3px solid #0d6efd; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-tone-success { border-top-color: #198754; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-tone-warning { border-top-color: #e3a008; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-tone-danger { border-top-color: #dc3545; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-value,
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-percent { font-size: clamp(1.7rem, 3vw, 2.5rem); font-weight: 650; line-height: 1.3; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-chart { min-width: 0; margin-bottom: 1rem; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-state,
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-issue { padding: .65rem 0; border-bottom: 1px solid var(--cc-border); }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-dot { width: .75rem; height: .75rem; flex: 0 0 .75rem; border-radius: 50%; margin-top: .25rem; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-state-ready { background: #198754; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-state-notice { background: #0d6efd; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-state-warning { background: #e3a008; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-state-critical { background: #dc3545; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-state-unknown { background: #6c757d; }
+body[id^="page-admin-tool-coursecompliance"] .cc-dashboard-issue-text { min-width: 0; flex-basis: 12rem; overflow-wrap: anywhere; }

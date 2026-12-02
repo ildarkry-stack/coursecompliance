@@ -166,12 +166,29 @@ jobs:
             rm "$MOODLE_PLUGIN_PATH"
           fi
           mkdir -p "$MOODLE_PLUGIN_PATH"
-          cp -a "$PLUGIN_PATH/." "$MOODLE_PLUGIN_PATH/"
+          rsync -a --exclude=.git --exclude=.github "$PLUGIN_PATH/" "$MOODLE_PLUGIN_PATH/"
           test -f "$MOODLE_PLUGIN_PATH/amd/src/course_indicator.js"
           cd "$GITHUB_WORKSPACE/moodle"
           echo "MOODLE_PLUGIN_PATH=$MOODLE_PLUGIN_PATH" >> "$GITHUB_ENV"
           MOODLE_RELATIVE_PATH="${MOODLE_PLUGIN_PATH#"$GITHUB_WORKSPACE/moodle/"}"
           npx grunt amd --root="$MOODLE_RELATIVE_PATH"
+
+      - name: Build and upload installable ZIP
+        if: ${{ success() && matrix.moodle == '5.0' && matrix.php == '8.2' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$MOODLE_PLUGIN_PATH/amd/build/"*.min.js "$PLUGIN_PATH/amd/build/"
+          cp "$MOODLE_PLUGIN_PATH/amd/build/"*.min.js.map "$PLUGIN_PATH/amd/build/"
+          python3 "$PLUGIN_PATH/docs/validation/build_release.py" --root "$PLUGIN_PATH" --output "$RUNNER_TEMP/coursecompliance.zip"
+
+      - name: Upload installation package
+        if: ${{ success() && matrix.moodle == '5.0' && matrix.php == '8.2' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coursecompliance-installable
+          path: ${{ runner.temp }}/coursecompliance.zip
+          if-no-files-found: error
 
       - name: Commit reproducible AMD build output
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.moodle == '5.0' && matrix.php == '8.2' }}

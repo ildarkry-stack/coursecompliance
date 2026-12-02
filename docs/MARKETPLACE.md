@@ -1,11 +1,11 @@
 # Moodle Marketplace preparation
 
-CourseCompliance 0.19.0-rc1 is the release-candidate line used to prepare the first public stable release.
+CourseRadar 1.1.0-rc4 is a release candidate for public distribution.
 
 ## Recommended Marketplace metadata
 
 **Plugin name**  
-Course Compliance Center
+CourseRadar
 
 **Frankenstyle component**  
 `tool_coursecompliance`
@@ -17,7 +17,7 @@ Administration tool
 Audit Moodle courses against reusable standards, inspect assessment and Question Bank readiness, and safely remediate deterministic configuration issues across large course collections.
 
 **Long description**  
-Course Compliance Center gives Moodle administrators one workspace for course-quality audits, assessment readiness and controlled bulk remediation. Administrators can define reusable standards, capture a reference Course Blueprint, audit Exam/Resit targets, Question Bank integrity, gradebook, completion and access restrictions, and review current issues in an Action Center. Large audits are split into Moodle background workers with retry and performance telemetry. Deterministic fixes and activity operations use preview, optimistic conflict detection, background execution, history and safe rollback. The plugin intentionally does not invent educational content, guess correct answers or silently resolve ambiguous course structures.
+CourseRadar gives Moodle administrators one workspace for course-quality audits, assessment readiness and controlled bulk remediation. Administrators can define reusable standards, capture a reference Course Blueprint, audit Exam/Resit targets, Question Bank integrity, gradebook, completion and access restrictions, and review current issues in an Action Center. Large audits are split into Moodle background workers with retry and performance telemetry. Deterministic fixes and activity operations use preview, optimistic conflict detection, background execution, history and safe rollback. The plugin intentionally does not invent educational content, guess correct answers or silently resolve ambiguous course structures.
 
 **Supported Moodle versions**  
 5.0, 5.1, 5.2
@@ -58,6 +58,12 @@ Before submission, capture current screenshots from a clean Moodle site using th
 
 Do not use production student names, emails, course data or credentials in screenshots.
 
+## Installation package
+
+Publish the installable archive produced by `python3 docs/validation/build_release.py --output dist/coursecompliance.zip` after building AMD assets and passing CI. Do not upload GitHub's automatically generated source archive: its root directory is not `coursecompliance/`.
+
+The recommended repository name is `moodle-tool_coursecompliance`; the repository rename is optional and must be coordinated with Marketplace links. Keep the technical component unchanged.
+
 ## Public project metadata still required outside the ZIP
 
 Before submitting the plugin, ensure the public project record has:
@@ -71,17 +77,17 @@ Before submitting the plugin, ensure the public project record has:
 
 GitHub issue templates are included in the repository to make the issue tracker useful for bug reports and feature requests.
 
-## 0.19.0-rc1 release notes
+## Historical 0.19.0-rc1 release notes
 
-- Added an administrator Diagnostics page showing the plugin release, Moodle/PHP/database compatibility and CourseCompliance background-work health.
+- Added an administrator Diagnostics page showing the plugin release, Moodle/PHP/database compatibility and CourseRadar background-work health.
 - Completed Privacy API user-list support and declared use of Moodle Messaging.
 - Added Privacy API regression tests for user discovery and selective bulk deletion.
-- Scoped all remaining audit-course-picker CSS selectors to CourseCompliance pages.
+- Scoped all remaining audit-course-picker CSS selectors to CourseRadar pages.
 - Added Marketplace, privacy and release-candidate QA documentation.
 - Added structured GitHub issue and pull-request templates.
 - Added release-package validation to CI.
 - No database schema changes are introduced by this release candidate.
 
-## Before 1.0
+## Before stable publication
 
-The release candidate should complete the QA plan in `QA.md`, including a representative 100-course scan, clean ZIP installation, upgrade from 0.18, privacy export/deletion validation and manual accessibility review. Only then should the release string and maturity be promoted to 1.0.0 stable.
+The release candidate should complete the QA plan in `QA.md`, including a representative 100-course scan, clean ZIP installation, upgrade from 0.18, privacy export/deletion validation and manual accessibility review. Only then should the release string and maturity be promoted to stable.
