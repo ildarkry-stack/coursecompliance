@@ -28,6 +28,7 @@ namespace tool_coursecompliance;
  * Dashboard repository tests.
  *
  * @covers \tool_coursecompliance\dashboard_repository
+ * @covers \tool_coursecompliance\output\dashboard
  */
 final class dashboard_repository_test extends \advanced_testcase {
     /**
@@ -120,6 +121,53 @@ final class dashboard_repository_test extends \advanced_testcase {
         $this->assertSame(0, array_sum(dashboard_repository::readiness()));
         $this->assertNull(dashboard_repository::latest_audit());
         $this->assertSame([], dashboard_repository::issues());
+    }
+
+    /**
+     * The overview renders real chart data and escapes stored issue messages.
+     */
+    public function test_dashboard_template_renders_and_escapes_issue_messages(): void {
+        global $DB, $PAGE;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $category = $this->getDataGenerator()->create_category();
+        $course = $this->getDataGenerator()->create_course(['category' => $category->id]);
+        $profile = $this->profile(true);
+        $old = $this->scan($profile, $category->id);
+        $this->snapshot($old, $course->id, 'ready');
+        $current = $this->scan($profile, $category->id);
+        $this->snapshot($current, $course->id, 'critical');
+        $message = '<img src=x onerror=alert(1)>';
+        $DB->insert_record('tool_coursecompliance_result', (object)[
+            'scanid' => $current,
+            'courseid' => $course->id,
+            'component' => 'quiz',
+            'assessmenttype' => 'exam',
+            'rulecode' => 'DASHBOARD_TEST',
+            'severity' => 'critical',
+            'objectid' => 1,
+            'objectname' => 'Exam',
+            'expected' => 'OK',
+            'actual' => 'Bad',
+            'message' => $message,
+            'timecreated' => time(),
+        ]);
+
+        $PAGE->set_context(\context_system::instance());
+        $PAGE->set_url(new \moodle_url('/admin/tool/coursecompliance/index.php'));
+        $renderer = $PAGE->get_renderer('core');
+        $dashboard = new \tool_coursecompliance\output\dashboard();
+        $data = $dashboard->export_for_template($renderer);
+        $this->assertSame(1, $data['metrics'][0]['value']);
+        $this->assertSame(1, $data['metrics'][3]['value']);
+        $this->assertCount(2, $data['trendrows']);
+        $this->assertNotEmpty($data['readinesschart']);
+        $this->assertNotEmpty($data['trendchart']);
+        $html = $renderer->render_from_template('tool_coursecompliance/dashboard', $data);
+        $this->assertStringContainsString('cc-dashboard', $html);
+        $this->assertStringContainsString('&lt;img', $html);
+        $this->assertStringNotContainsString($message, $html);
     }
 
     /**
