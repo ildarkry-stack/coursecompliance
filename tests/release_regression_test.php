@@ -225,6 +225,39 @@ final class release_regression_test extends \advanced_testcase {
     }
 
     /**
+     * Custom checks use module IDs while legacy quiz findings use quiz instance IDs.
+     */
+    public function test_report_resolves_custom_activity_and_legacy_quiz_links(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course, , $scanid] = $this->fixture();
+        $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id]);
+        $othercourse = $this->getDataGenerator()->create_course();
+        $otherquiz = $this->getDataGenerator()->create_module('quiz', ['course' => $othercourse->id]);
+        foreach ([
+            ['activity', $quiz->cmid],
+            ['quiz', $quiz->id],
+            ['activity', $otherquiz->cmid],
+        ] as [$component, $objectid]) {
+            $DB->insert_record('tool_coursecompliance_result', (object)[
+                'scanid' => $scanid, 'courseid' => $course->id, 'component' => $component,
+                'assessmenttype' => 'course', 'rulecode' => 'CUSTOM_LINK_TEST', 'severity' => 'warning',
+                'objectid' => $objectid, 'objectname' => 'Quiz', 'message' => 'Test',
+            ]);
+        }
+        [$rows, $total] = report_repository::page('r.scanid = :scanid', ['scanid' => $scanid], '', [], 0, 100);
+        $this->assertSame(3, $total);
+        $rows = array_values($rows);
+        $this->assertCount(3, $rows);
+        $this->assertSame((int)$quiz->cmid, (int)$rows[0]->cmid);
+        $this->assertSame((int)$quiz->cmid, (int)$rows[1]->cmid);
+        $this->assertNull($rows[2]->cmid);
+    }
+
+    /**
      * Create an audited course and enabled profile.
      *
      * @return array Course, profile id and published scan id.

@@ -270,6 +270,18 @@ final class custom_checks_test extends \advanced_testcase {
         $state = $DB->get_record('tool_coursecompliance_course', ['scanid' => $scanid, 'courseid' => $course->id]);
         $this->assertSame('warning', $state->status);
         $this->assertSame('complete', $DB->get_field('tool_coursecompliance_scan', 'status', ['id' => $scanid]));
+        $this->assertSame(1, action_center_repository::count());
+        $DB->set_field('course_sections', 'summary', '<p>Welcome</p>', ['course' => $course->id, 'section' => 0]);
+        rebuild_course_cache($course->id, true);
+        $recheck = clone $DB->get_record('tool_coursecompliance_scan', ['id' => $scanid], '*', MUST_EXIST);
+        unset($recheck->id);
+        $recheck->status = 'queued';
+        $recheck->scantype = 'recheck';
+        $recheckid = $DB->insert_record('tool_coursecompliance_scan', $recheck);
+        (new scanner())->run($recheckid);
+        $this->assertSame(0, action_center_repository::count());
+        $this->assertSame('ready', $DB->get_field('tool_coursecompliance_course', 'status', ['scanid' => $recheckid]));
+        $this->assertSame(1, $DB->count_records('tool_coursecompliance_result', ['scanid' => $scanid]));
     }
 
     /**
@@ -298,6 +310,96 @@ final class custom_checks_test extends \advanced_testcase {
             $this->assertSame((int)$quiz->cmid, $finding['objectid']);
             $this->assertSame('warning', $finding['severity']);
         }
+    }
+
+    /**
+     * A literal zero ID number is an exact filter, not an empty filter.
+     */
+    public function test_zero_idnumber_filter(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $selected = $this->getDataGenerator()->create_module('quiz', [
+            'course' => $course->id, 'section' => 1, 'attempts' => 1,
+        ]);
+        $this->getDataGenerator()->create_module('quiz', [
+            'course' => $course->id, 'section' => 1, 'attempts' => 3,
+        ]);
+        $DB->set_field('course_modules', 'idnumber', '0', ['id' => $selected->cmid]);
+        rebuild_course_cache($course->id, true);
+        $rules = [
+            $this->rule('quiz', 'exactcount', ['idfilter' => '0', 'threshold' => 1]),
+            $this->rule('quiz', 'quizattempts', ['idfilter' => '0', 'expectedvalue' => 1]),
+        ];
+        $this->assertSame([], iterator_to_array(custom_checks::evaluate($course, $rules), false));
+        $DB->set_field('quiz', 'attempts', 2, ['id' => $selected->id]);
+        $findings = iterator_to_array(custom_checks::evaluate($course, $rules), false);
+        $this->assertCount(1, $findings);
+        $this->assertSame((int)$selected->cmid, $findings[0]['objectid']);
+    }
+
+    /**
+     * Zero attempts and time limits mean unlimited when comparing bounds.
+     */
+    public function test_unlimited_quiz_limits(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->create_module('quiz', [
+            'course' => $course->id, 'section' => 1, 'attempts' => 0, 'timelimit' => 0,
+        ]);
+        foreach (['quizattempts', 'quizminutes'] as $condition) {
+            $minimum = $this->rule('quiz', $condition, ['operator' => 'min', 'expectedvalue' => 2]);
+            $maximum = $this->rule('quiz', $condition, ['operator' => 'max', 'expectedvalue' => 2]);
+            $unlimited = $this->rule('quiz', $condition, ['operator' => 'eq', 'expectedvalue' => 0]);
+            $this->assertSame([], iterator_to_array(custom_checks::evaluate($course, [$minimum, $unlimited]), false));
+            $this->assertCount(1, iterator_to_array(custom_checks::evaluate($course, [$maximum]), false));
+        }
+    }
+
+    /**
+     * A missing grade item cannot prove an invalid grade-to-pass value.
+     */
+    public function test_missing_grade_item_is_notice(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id, 'section' => 1]);
+        $DB->delete_records('grade_items', ['itemtype' => 'mod', 'itemmodule' => 'quiz', 'iteminstance' => $quiz->id]);
+        $rule = $this->rule('quiz', 'quizpass', ['severity' => 'critical', 'expectedvalue' => 50]);
+        $findings = iterator_to_array(custom_checks::evaluate($course, [$rule]), false);
+        $this->assertCount(1, $findings);
+        $this->assertSame('notice', $findings[0]['severity']);
+        $this->assertSame('unsupported', $findings[0]['expected']);
+        $this->assertSame('activity', $findings[0]['component']);
+        $this->assertSame((int)$quiz->cmid, $findings[0]['objectid']);
+    }
+
+    /**
+     * Optional quiz dates and required date windows have different semantics.
+     */
+    public function test_quiz_date_windows(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $quiz = $this->getDataGenerator()->create_module('quiz', [
+            'course' => $course->id, 'section' => 1, 'timeopen' => 0, 'timeclose' => 0,
+        ]);
+        $optional = $this->rule('quiz', 'quizdates');
+        $required = $this->rule('quiz', 'quizdatesrequired');
+        $this->assertSame([], iterator_to_array(custom_checks::evaluate($course, [$optional]), false));
+        $this->assertCount(1, iterator_to_array(custom_checks::evaluate($course, [$required]), false));
+        $now = time();
+        $DB->update_record('quiz', (object)['id' => $quiz->id, 'timeopen' => $now, 'timeclose' => $now + HOURSECS]);
+        $this->assertSame([], iterator_to_array(custom_checks::evaluate($course, [$optional, $required]), false));
+        $DB->set_field('quiz', 'timeclose', $now, ['id' => $quiz->id]);
+        $this->assertCount(2, iterator_to_array(custom_checks::evaluate($course, [$optional, $required]), false));
     }
 
     /**

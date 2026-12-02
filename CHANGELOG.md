@@ -5,6 +5,8 @@
 - Fix Moodle CodeSniffer failure in the unsupported numeric quiz finding.
 - Keep boolean custom quiz findings attached to course-module IDs, consistently with numeric checks.
 - Add regression coverage for quiz shuffle, required dates, completion and availability finding identities.
+- Preserve literal zero ID filters and resolve custom activity report links by course-module ID.
+- Cover unlimited quiz limits, required and optional date windows, missing grade-item notices, cross-course link isolation and clean custom recheck overlays.
 - Full six-job Moodle 5.0–5.2 regression validation is required before promotion to stable.
 
 ## 1.2.0-rc2 (2026-12-02)

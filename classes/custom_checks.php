@@ -269,7 +269,7 @@ final class custom_checks {
                     if (
                         !self::section_matches($section, $rule)
                         || ($module !== '' && $module !== $cm->modname)
-                        || (!empty($rule['idfilter']) && $rule['idfilter'] !== (string)$cm->idnumber)
+                        || (isset($rule['idfilter']) && $rule['idfilter'] !== (string)$cm->idnumber)
                         || !self::matches($cm->name, $rule['namefilter'])
                         || !self::matches($format->get_section_name($section), $rule['sectionfilter'])
                         || !self::in_scope((bool)$section->visible && (bool)$cm->visible, $rule['scope'])
@@ -559,7 +559,7 @@ final class custom_checks {
             ]);
         $filters = [];
         foreach (['module', 'namefilter', 'sectionfilter', 'idfilter'] as $field) {
-            if (!empty($rule[$field])) {
+            if (isset($rule[$field]) && $rule[$field] !== '') {
                 $filters[] = $rule[$field];
             }
         }
