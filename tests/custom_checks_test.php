@@ -273,6 +273,34 @@ final class custom_checks_test extends \advanced_testcase {
     }
 
     /**
+     * Boolean quiz failures retain course-module identities, just like numeric quiz failures.
+     */
+    public function test_quiz_boolean_findings_use_activity_identity(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $quiz = $this->getDataGenerator()->create_module('quiz', [
+            'course' => $course->id,
+            'section' => 1,
+            'shuffleanswers' => 0,
+            'timeopen' => 0,
+            'timeclose' => 0,
+            'completion' => COMPLETION_TRACKING_NONE,
+        ]);
+        $rules = [];
+        foreach (['quizshuffle', 'quizdatesrequired', 'completion', 'availability'] as $condition) {
+            $rules[] = $this->rule('quiz', $condition);
+        }
+        $findings = iterator_to_array(custom_checks::evaluate($course, $rules), false);
+        $this->assertCount(4, $findings);
+        foreach ($findings as $finding) {
+            $this->assertSame('activity', $finding['component']);
+            $this->assertSame((int)$quiz->cmid, $finding['objectid']);
+            $this->assertSame('warning', $finding['severity']);
+        }
+    }
+
+    /**
      * Build a rule fixture.
      *
      * @param string $target Rule target.

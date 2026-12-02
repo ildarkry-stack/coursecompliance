@@ -375,7 +375,14 @@ final class custom_checks {
                     $actual = $quizdata[$object['instance']][$condition] ?? null;
                     if ($actual === null) {
                         yield self::finding(
-                            $rule, $id, 'activity', $object['id'], $object['name'], 'unsupported', '', 'notice'
+                            $rule,
+                            $id,
+                            'activity',
+                            $object['id'],
+                            $object['name'],
+                            'unsupported',
+                            '',
+                            'notice'
                         );
                     } else if (!self::numeric_matches($rule, (float)$actual)) {
                         yield self::finding(
@@ -406,7 +413,7 @@ final class custom_checks {
                 if ($value === null) {
                     yield self::finding($rule, $id, $component, $object['id'], $object['name'], 'unsupported', '', 'notice');
                 } else if (!$value) {
-                    yield self::finding($rule, $id, $target, $object['id'], $object['name'], 'yes', 'no');
+                    yield self::finding($rule, $id, $component, $object['id'], $object['name'], 'yes', 'no');
                 }
             }
         }

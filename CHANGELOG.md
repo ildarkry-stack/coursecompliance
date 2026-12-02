@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0-rc3 (2026-12-02)
+
+- Fix Moodle CodeSniffer failure in the unsupported numeric quiz finding.
+- Keep boolean custom quiz findings attached to course-module IDs, consistently with numeric checks.
+- Add regression coverage for quiz shuffle, required dates, completion and availability finding identities.
+- Full six-job Moodle 5.0–5.2 regression validation is required before promotion to stable.
+
 ## 1.2.0-rc2 (2026-12-02)
 
 - Add direct general-section description check, exact counts, section-number and activity ID filters, and per-section counts.
