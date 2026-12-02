@@ -2,12 +2,14 @@
 
 CourseRadar is a Moodle administration tool for auditing course quality, assessment readiness and institutional standards across large course collections. It combines read-only diagnostics with conservative, preview-first remediation workflows for settings that have one unambiguous target value.
 
-**Release:** 1.1.0-rc3
+**Release:** 1.1.0-rc4
 **Supported Moodle versions:** 5.0, 5.1 and 5.2
 **Supported databases in CI:** PostgreSQL and MySQL
 **License:** GNU GPL v3 or later
 
 ## Main capabilities
+
+- Overview dashboard with current unique-course readiness, comparable audit trend and priority findings.
 
 - Run compliance audits for selected courses in a category and its subcategories.
 - Define reusable standards for course settings, Exam, Resit 1 and Resit 2.
@@ -86,7 +88,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md) and [`doc
 
 ## Release status
 
-1.1.0-rc3 addresses Marketplace review feedback on source headers, installation packaging and product naming. The preceding release candidates address audit publication, report memory use, task recovery and immutable standards. Clean install,
+1.1.0-rc4 addresses Marketplace review feedback on source headers, installation packaging and product naming. The preceding release candidates address audit publication, report memory use, task recovery and immutable standards. Clean install,
 upgrade, PHPUnit and the compatibility matrix must pass before promotion to stable.
 See `docs/VALIDATION-1.1.md` for the exact checks and remaining limitations.
 

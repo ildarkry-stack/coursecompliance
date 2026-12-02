@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0-rc4 (2026-12-02)
+
+- Redesign the dashboard with live unique-course readiness, current critical issue count, comparable historical trend and a bounded Action Center preview.
+- Keep audit launch and recent history; detailed deltas remain on the readiness page.
+- Add dashboard repository regression tests and isolate native Grunt copy from Git metadata.
+- No database schema changes.
+
 ## 1.1.0-rc3 (2026-12-02)
 
 - Add the standard Moodle GPL boilerplate to all three AMD source modules (refs #1).

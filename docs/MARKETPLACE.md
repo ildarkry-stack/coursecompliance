@@ -1,6 +1,6 @@
 # Moodle Marketplace preparation
 
-CourseRadar 1.1.0-rc3 is a release candidate for public distribution.
+CourseRadar 1.1.0-rc4 is a release candidate for public distribution.
 
 ## Recommended Marketplace metadata
 
