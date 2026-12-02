@@ -118,4 +118,30 @@ for table in [res,snap,qi,'tool_coursecompliance_assessment']:
     db.execute(f'INSERT INTO {table} ({fields}) SELECT {select} FROM {table} WHERE scanid=:childid',{'parentid':2,'childid':3})
     assert db.execute('SELECT COUNT(1) FROM '+table+' WHERE scanid=2').fetchone()[0]==expected
 checks.append('bulk finalizer SQL for all detail tables')
+# Marketplace regression checks: verify license markers and actual ZIP layout.
+import tempfile
+from zipfile import ZipFile
+from build_release import build, validate_archive
+
+for source in (root / "amd/src").glob("*.js"):
+    content = source.read_text(encoding="utf-8")
+    for marker in ("This file is part of Moodle", "@copyright", "@license", "along with Moodle"):
+        assert marker in content, (source, marker)
+with tempfile.TemporaryDirectory() as directory:
+    output = Path(directory) / "coursecompliance.zip"
+    build(root, output)
+    first = output.read_bytes()
+    build(root, output)
+    assert first == output.read_bytes(), "ZIP is not reproducible"
+    invalid = Path(directory) / "invalid.zip"
+    with ZipFile(invalid, "w") as archive:
+        archive.writestr("coursecompliance-main/version.php", "")
+    try:
+        validate_archive(invalid)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Invalid source archive root was accepted")
+checks.append("AMD license headers and reproducible install ZIP; invalid root rejected")
+
 print(json.dumps({'schema_tables':len(tables),'language_keys_each':len(lang['en']),'php_files_delimiter_checked':len(list(root.rglob('*.php'))),'new_upgrade_fields':newfields,'sql_regressions_passed':checks,'limitations':'SQLite and structural checks only. PHP lint, PHPUnit, PHPCS, clean install, upgrade and Moodle runtime not executed.'},ensure_ascii=False,indent=2))

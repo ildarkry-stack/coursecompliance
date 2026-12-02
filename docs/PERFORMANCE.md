@@ -1,6 +1,6 @@
 # Performance and reliability testing
 
-CourseCompliance 0.18 records basic metrics for every scan worker and aggregates them into the parent audit:
+CourseRadar 0.18 records basic metrics for every scan worker and aggregates them into the parent audit:
 
 - total worker execution time;
 - database query count;
@@ -21,7 +21,7 @@ Start with 10 courses per background worker. If peak memory remains low and task
 
 ## Failure recovery
 
-A failed worker is automatically requeued according to **CourseCompliance → Settings → Automatic retries for a failed worker**. The default is one retry. If retries are exhausted, the parent audit is marked failed while successful worker results remain stored. Open the failed report and use **Retry failed batches** to requeue only failed workers.
+A failed worker is automatically requeued according to **CourseRadar → Settings → Automatic retries for a failed worker**. The default is one retry. If retries are exhausted, the parent audit is marked failed while successful worker results remain stored. Open the failed report and use **Retry failed batches** to requeue only failed workers.
 
 Do not delete failed child scans manually: they are required for targeted recovery and diagnostics.
 

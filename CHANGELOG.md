@@ -1,10 +1,17 @@
+# Changelog
+
+## 1.1.0-rc3 (2026-12-02)
+
+- Add the standard Moodle GPL boilerplate to all three AMD source modules (refs #1).
+- Add a reproducible installable ZIP builder and archive validation (refs #2).
+- Standardize current user-facing product branding as CourseRadar (refs #4), retaining the component and installation directory.
+- No database schema changes. Release remains a candidate pending CI.
+
 ## 1.1.0-rc2 (2026-10-12)
 
 - Escape stored audit messages in the report to prevent stored XSS.
 - Define missing capability labels and page labels in English and Russian.
 - Align release metadata with the Marketplace review candidate.
-
-# Changelog
 
 ## 1.1.0-rc1 — 2026-09-25
 

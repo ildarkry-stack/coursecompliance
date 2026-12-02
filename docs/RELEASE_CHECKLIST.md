@@ -39,7 +39,7 @@
 
 - [ ] Upgrade from the latest 0.18 beta while preserving standards, scans and operation history.
 - [ ] Run a new audit after upgrade.
-- [ ] Verify Moodle Privacy API export for an administrator with CourseCompliance data.
+- [ ] Verify Moodle Privacy API export for an administrator with CourseRadar data.
 - [ ] Verify single-user deletion.
 - [ ] Verify approved multi-user deletion does not remove another administrator's data.
 - [ ] Review `docs/PRIVACY.md` against the current database schema and message usage.
@@ -51,9 +51,12 @@
 - [ ] Verify navigation regions have labels and current-page state.
 - [ ] Verify forms retain Moodle labels/help text.
 - [ ] Verify tables remain readable with horizontal overflow where needed.
-- [ ] Confirm CourseCompliance CSS does not affect unrelated Moodle pages.
+- [ ] Confirm CourseRadar CSS does not affect unrelated Moodle pages.
 
 ## Publication
+
+- [ ] Upload the generated installation ZIP, not the GitHub auto-generated source archive.
+- [ ] Use CourseRadar as the listing name and verify public repository/documentation links.
 
 - [ ] Update `CHANGELOG.md` and release string.
 - [ ] Review `README.md` and `docs/MARKETPLACE.md`.

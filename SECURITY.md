@@ -2,13 +2,13 @@
 
 ## Supported versions
 
-Security fixes are provided for the latest CourseCompliance release-candidate/stable line on the Moodle versions listed in `docs/COMPATIBILITY.md`.
+Security fixes are provided for the latest CourseRadar release-candidate/stable line on the Moodle versions listed in `docs/COMPATIBILITY.md`.
 
 ## Reporting a vulnerability
 
 Please report suspected vulnerabilities privately to the plugin maintainers before opening a public issue. Include:
 
-- CourseCompliance release;
+- CourseRadar release;
 - Moodle and PHP versions;
 - affected capability or workflow;
 - reproduction steps;
@@ -19,6 +19,6 @@ Do not include production credentials, student data or database dumps in public 
 
 ## Security design
 
-CourseCompliance uses Moodle capabilities and `sesskey` protection for administrative actions. Bulk remediation is previewed before execution, re-checks expected old values before writing, runs through Moodle background tasks and records change history. Content-level decisions such as inventing correct answers or selecting between ambiguous duplicate activities are intentionally not automated.
+CourseRadar uses Moodle capabilities and `sesskey` protection for administrative actions. Bulk remediation is previewed before execution, re-checks expected old values before writing, runs through Moodle background tasks and records change history. Content-level decisions such as inventing correct answers or selecting between ambiguous duplicate activities are intentionally not automated.
 
-The plugin does not require an external CourseCompliance service or API credential. Scan-completion notifications are sent through Moodle's core Messaging subsystem.
+The plugin does not require an external CourseRadar service or API credential. Scan-completion notifications are sent through Moodle's core Messaging subsystem.

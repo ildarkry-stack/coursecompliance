@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for improving Course Compliance Center.
+Thank you for improving CourseRadar.
 
 ## Development baseline
 

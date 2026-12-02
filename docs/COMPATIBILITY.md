@@ -1,6 +1,6 @@
 # Compatibility policy
 
-Course Compliance Center is developed as one codebase for Moodle 5.0, 5.1 and 5.2.
+CourseRadar is developed as one codebase for Moodle 5.0, 5.1 and 5.2.
 
 ## Target Moodle versions
 
@@ -18,7 +18,7 @@ The primary CI database is PostgreSQL 16 because it satisfies the requirements o
 
 ## API policy
 
-CourseCompliance uses Moodle public APIs where possible. The compatibility test suite explicitly checks the core APIs that the plugin relies on for:
+CourseRadar uses Moodle public APIs where possible. The compatibility test suite explicitly checks the core APIs that the plugin relies on for:
 
 - output hooks and course indicators;
 - Quiz structure and grading;
@@ -38,4 +38,4 @@ The repository layout changed in Moodle 5.1. For manual source-tree installation
 
 ## Runtime diagnostics
 
-From 0.19.0-rc1, site administrators can open **CourseCompliance → Settings → Diagnostics** to compare the running Moodle, PHP and database environment with this compatibility policy and to inspect CourseCompliance background-work health. The page is read-only and is intended to make support reports reproducible.
+From 0.19.0-rc1, site administrators can open **CourseRadar → Settings → Diagnostics** to compare the running Moodle, PHP and database environment with this compatibility policy and to inspect CourseRadar background-work health. The page is read-only and is intended to make support reports reproducible.
