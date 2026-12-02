@@ -127,9 +127,12 @@ final class custom_checks {
      * @return bool Whether content is present (not a semantic quality assessment).
      */
     public static function has_content(string $html): bool {
+        $html = preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', '', $html);
         $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $media = '/<(?:img|audio|video|iframe|object|embed|source)\b[^>]*'
+            . '\b(?:src|data)\s*=\s*(?:"[^"]+"|\'[^\']+\'|[^\s>"\']+)/i';
         return preg_match('/[^\s\p{Z}\x{200B}\x{FEFF}]/u', $text) === 1
-            || preg_match('/<(?:img|audio|video|iframe|object|embed|source)\b[^>]*\b(?:src|data)\s*=\s*(?:"[^"]+"|\'[^\']+\'|[^\s>]+)/i', $html) === 1;
+            || preg_match($media, $html) === 1;
     }
 
     /**
@@ -146,9 +149,9 @@ final class custom_checks {
         if (!$rules) {
             return;
         }
-        $modinfo = get_fast_modinfo($course);
+        $modinfo = get_fast_modinfo($course, -1);
         $sections = $modinfo->get_section_info_all();
-        $format = course_get_format($course);
+        $format = \core_courseformat\base::instance($course);
         $installed = self::modules();
         $intros = [];
         $cmsbysection = [];
@@ -216,7 +219,10 @@ final class custom_checks {
                     if ($condition === 'description') {
                         if (!array_key_exists($cm->modname, $intros)) {
                             $intros[$cm->modname] = [];
-                            if (plugin_supports('mod', $cm->modname, FEATURE_MOD_INTRO, false)) {
+                            if (
+                                plugin_supports('mod', $cm->modname, FEATURE_MOD_INTRO, false)
+                                && $DB->get_manager()->table_exists(new \xmldb_table($cm->modname))
+                            ) {
                                 $columns = $DB->get_columns($cm->modname);
                                 if (isset($columns['intro'])) {
                                     $ids = [];
@@ -237,8 +243,8 @@ final class custom_checks {
                         'description' => $description,
                         'idnumber' => $cm->idnumber,
                         'completion' => !empty($course->enablecompletion) && (int)$cm->completion !== COMPLETION_TRACKING_NONE,
-                        'visible' => (bool)$cm->visible,
-                        'availability' => !empty($cm->availability) && $cm->availability !== '{"op":"&","c":[],"showc":[]}',
+                        'visible' => (bool)$section->visible && (bool)$cm->visible,
+                        'availability' => self::has_restrictions($cm->availability),
                     ];
                 }
             }
@@ -247,7 +253,15 @@ final class custom_checks {
                 $count = count($objects);
                 $threshold = $rule['threshold'];
                 if (($condition === 'mincount' && $count < $threshold) || ($condition === 'maxcount' && $count > $threshold)) {
-                    yield self::finding($rule, $id, 'course', (int)$course->id, $course->fullname, (string)$threshold, (string)$count);
+                    yield self::finding(
+                        $rule,
+                        $id,
+                        'course',
+                        (int)$course->id,
+                        $course->fullname,
+                        (string)$threshold,
+                        (string)$count
+                    );
                 }
                 continue;
             }
@@ -267,6 +281,39 @@ final class custom_checks {
                 }
             }
         }
+    }
+
+    /**
+     * Determine whether a stored availability tree contains at least one condition.
+     *
+     * @param string|null $availability Stored availability JSON.
+     * @return bool|null Whether restrictions exist, or null for invalid metadata.
+     */
+    private static function has_restrictions(?string $availability): ?bool {
+        if (empty($availability)) {
+            return false;
+        }
+        $tree = json_decode($availability, true);
+        if (!is_array($tree) || !isset($tree['c']) || !is_array($tree['c'])) {
+            return null;
+        }
+        $pending = $tree['c'];
+        while ($pending) {
+            $condition = array_pop($pending);
+            if (!is_array($condition)) {
+                return null;
+            }
+            if (!empty($condition['type'])) {
+                return true;
+            }
+            if (!isset($condition['c']) || !is_array($condition['c'])) {
+                return null;
+            }
+            foreach ($condition['c'] as $child) {
+                $pending[] = $child;
+            }
+        }
+        return false;
     }
 
     /**
