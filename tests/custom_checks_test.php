@@ -324,7 +324,7 @@ final class custom_checks_test extends \advanced_testcase {
         $selected = $this->getDataGenerator()->create_module('quiz', [
             'course' => $course->id, 'section' => 1, 'attempts' => 1,
         ]);
-        $this->getDataGenerator()->create_module('quiz', [
+        $other = $this->getDataGenerator()->create_module('quiz', [
             'course' => $course->id, 'section' => 1, 'attempts' => 3,
         ]);
         $DB->set_field('course_modules', 'idnumber', '0', ['id' => $selected->cmid]);
@@ -334,6 +334,10 @@ final class custom_checks_test extends \advanced_testcase {
             $this->rule('quiz', 'quizattempts', ['idfilter' => '0', 'expectedvalue' => 1]),
         ];
         $this->assertSame([], iterator_to_array(custom_checks::evaluate($course, $rules), false));
+        $presence = [$this->rule('activity', 'idnumber', ['module' => 'quiz'])];
+        $findings = iterator_to_array(custom_checks::evaluate($course, $presence), false);
+        $this->assertCount(1, $findings);
+        $this->assertSame((int)$other->cmid, $findings[0]['objectid']);
         $DB->set_field('quiz', 'attempts', 2, ['id' => $selected->id]);
         $findings = iterator_to_array(custom_checks::evaluate($course, $rules), false);
         $this->assertCount(1, $findings);

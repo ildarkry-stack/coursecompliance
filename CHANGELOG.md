@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0-rc4 (2026-12-03)
+
+- Fix Moodle coding style in the report-link regression test.
+- Read activity ID numbers in one lazy course-level query when needed, preserving literal zero values omitted by Moodle's modinfo cache.
+- Cover both exact zero ID filtering and ID-number presence without treating an empty ID as zero.
+- No schema changes. Release remains a candidate pending CI and browser regression checks.
+
 ## 1.2.0-rc3 (2026-12-02)
 
 - Fix Moodle CodeSniffer failure in the unsupported numeric quiz finding.

@@ -201,6 +201,7 @@ final class custom_checks {
         $intros = [];
         $quizdata = null;
         $bookdata = null;
+        $idnumbers = null;
         $cmsbysection = [];
         $activities = [];
         foreach ($modinfo->get_cms() as $cm) {
@@ -253,6 +254,10 @@ final class custom_checks {
                     ];
                 }
             } else {
+                if ($idnumbers === null && (isset($rule['idfilter']) || $condition === 'idnumber')) {
+                    // Modinfo drops empty() values, including the valid ID number "0".
+                    $idnumbers = $DB->get_records_menu('course_modules', ['course' => $course->id], '', 'id, idnumber');
+                }
                 if (!empty($rule['persection'])) {
                     foreach ($sections as $section) {
                         if (
@@ -266,10 +271,11 @@ final class custom_checks {
                 }
                 foreach ($activities as $cm) {
                     $section = $sections[$cm->sectionnum];
+                    $idnumber = (string)($idnumbers[$cm->id] ?? $cm->idnumber);
                     if (
                         !self::section_matches($section, $rule)
                         || ($module !== '' && $module !== $cm->modname)
-                        || (isset($rule['idfilter']) && $rule['idfilter'] !== (string)$cm->idnumber)
+                        || (isset($rule['idfilter']) && $rule['idfilter'] !== $idnumber)
                         || !self::matches($cm->name, $rule['namefilter'])
                         || !self::matches($format->get_section_name($section), $rule['sectionfilter'])
                         || !self::in_scope((bool)$section->visible && (bool)$cm->visible, $rule['scope'])
@@ -311,7 +317,7 @@ final class custom_checks {
                         'bookcontent' => $condition === 'bookcontent' ? ($bookdata[$cm->instance] ?? false) : null,
                         'name' => $cm->name,
                         'description' => $description,
-                        'idnumber' => $cm->idnumber,
+                        'idnumber' => $idnumber,
                         'completion' => !empty($course->enablecompletion) && (int)$cm->completion !== COMPLETION_TRACKING_NONE,
                         'visible' => (bool)$section->visible && (bool)$cm->visible,
                         'availability' => self::has_restrictions($cm->availability),
