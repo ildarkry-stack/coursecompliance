@@ -72,8 +72,12 @@ final class scanner {
 
         $this->exceptions = $this->load_exceptions((int)$profile->id, $courseids);
         $mode = (string)($config['blueprintmode'] ?? 'manual');
-        $manualenabled = $mode !== 'template';
-        $blueprintenabled = $mode !== 'manual';
+        $customonly = !empty($config['customonly']);
+        if ($customonly && !custom_checks::rules($config['customchecks'] ?? [])) {
+            throw new \moodle_exception('customcheck_onlyempty', 'tool_coursecompliance');
+        }
+        $manualenabled = !$customonly && $mode !== 'template';
+        $blueprintenabled = !$customonly && $mode !== 'manual';
         $blueprint = is_array($config['blueprint'] ?? null) ? $config['blueprint'] : [];
         $visualblueprint = $blueprintenabled
             && !empty($blueprint)
@@ -115,6 +119,23 @@ final class scanner {
                     );
                     $this->increment_outcome($totals, $outcome);
                 }
+            }
+
+            foreach (custom_checks::evaluate($course, $config['customchecks'] ?? []) as $problem) {
+                $outcome = $this->store_direct_violation(
+                    $scanid,
+                    (int)$course->id,
+                    $problem['component'],
+                    $problem['rulecode'],
+                    $problem['severity'],
+                    'course',
+                    $problem['objectid'],
+                    $problem['objectname'],
+                    $problem['message'],
+                    $problem['expected'],
+                    $problem['actual']
+                );
+                $this->increment_outcome($totals, $outcome);
             }
 
             if ($blueprintstates) {

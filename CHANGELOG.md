@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.2.0-rc4 (2026-12-03)
+
+- Fix Moodle coding style in the report-link regression test.
+- Read activity ID numbers in one lazy course-level query when needed, preserving literal zero values omitted by Moodle's modinfo cache.
+- Cover both exact zero ID filtering and ID-number presence without treating an empty ID as zero.
+- No schema changes. Release remains a candidate pending CI and browser regression checks.
+
+## 1.2.0-rc3 (2026-12-02)
+
+- Fix Moodle CodeSniffer failure in the unsupported numeric quiz finding.
+- Keep boolean custom quiz findings attached to course-module IDs, consistently with numeric checks.
+- Add regression coverage for quiz shuffle, required dates, completion and availability finding identities.
+- Preserve literal zero ID filters and resolve custom activity report links by course-module ID.
+- Cover unlimited quiz limits, required and optional date windows, missing grade-item notices, cross-course link isolation and clean custom recheck overlays.
+- Full six-job Moodle 5.0–5.2 regression validation is required before promotion to stable.
+
+## 1.2.0-rc2 (2026-12-02)
+
+- Add direct general-section description check, exact counts, section-number and activity ID filters, and per-section counts.
+- Check book chapter presence and non-empty content without enforcing pedagogical structure.
+- Add independently configurable checks for arbitrary quizzes selected by name or activity ID number, including numeric settings and question counts.
+- Allow custom-only standards without fixed exam/resit or Blueprint rules; reject empty custom-only audits.
+- Fix coding-style warning in the custom-check management page. No schema changes.
+
+## 1.2.0-rc1 (2026-12-02)
+
+- Fix overview chart overflow with responsive, intrinsically sized SVG charts and accessible textual data.
+- Introduce configurable course, section and activity checks per standard, independent of Blueprint mode.
+- Add severity, target filters, visibility scope and count conditions. Existing standards remain unchanged by default.
+- No database schema changes; custom findings are read-only and use the existing audit and exception workflow.
+
 ## 1.1.0-rc4 (2026-12-02)
 
 - Redesign the dashboard with live unique-course readiness, current critical issue count, comparable historical trend and a bounded Action Center preview.

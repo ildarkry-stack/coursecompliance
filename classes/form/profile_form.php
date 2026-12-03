@@ -63,6 +63,8 @@ final class profile_form extends \moodleform {
             'hybrid' => get_string('blueprintmode_hybrid', 'tool_coursecompliance'),
         ]);
         $mform->setType('blueprintmode', PARAM_ALPHA);
+        $mform->addElement('advcheckbox', 'customonly', get_string('customcheck_only', 'tool_coursecompliance'));
+        $mform->addElement('static', 'customonlyhelp', '', get_string('customcheck_only_help', 'tool_coursecompliance'));
         $mform->addElement('static', 'blueprintnotice', '', get_string('blueprintnotice', 'tool_coursecompliance'));
 
         $mform->addElement('header', 'targets', get_string('profiletargets', 'tool_coursecompliance'));

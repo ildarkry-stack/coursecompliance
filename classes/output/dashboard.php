@@ -71,9 +71,8 @@ final class dashboard implements \renderable, \templatable {
         ];
 
         $states = [];
-        $labels = [];
-        $values = [];
-        $colors = ['#198754', '#0d6efd', '#e3a008', '#dc3545', '#6c757d'];
+        $segments = [];
+        $offset = 0.0;
         foreach ($counts as $state => $count) {
             $label = get_string('dashboard_state_' . $state, 'tool_coursecompliance');
             $states[] = [
@@ -82,42 +81,32 @@ final class dashboard implements \renderable, \templatable {
                 'percent' => $total ? format_float(100 * $count / $total, 1) : '0',
                 'tone' => $state,
             ];
-            $labels[] = $label;
-            $values[] = $count;
-        }
-        $readinesschart = '';
-        if ($total) {
-            $chart = new \core\chart_pie();
-            $chart->set_doughnut(true);
-            $chart->set_labels($labels);
-            $series = new \core\chart_series(get_string('courses', 'tool_coursecompliance'), $values);
-            $series->set_colors($colors);
-            $chart->add_series($series);
-            $readinesschart = $output->render($chart);
+            if ($total && $count) {
+                $length = 100 * $count / $total;
+                $segments[] = [
+                    'tone' => $state,
+                    'length' => number_format($length, 8, '.', ''),
+                    'offset' => number_format(-$offset, 8, '.', ''),
+                ];
+                $offset += $length;
+            }
         }
 
         $anchor = dashboard_repository::latest_audit();
         $trend = $anchor ? dashboard_repository::trend($anchor) : [];
-        $trendchart = '';
         $trendrows = [];
+        $trendpoints = [];
+        $coordinates = [];
         if (count($trend) >= 2) {
-            $dates = [];
-            $percentages = [];
-            foreach ($trend as $point) {
+            foreach ($trend as $index => $point) {
                 $date = userdate((int)$point->timecreated, get_string('strftimedateshort')) . ' #' . $point->id;
                 $value = round(100 * (int)$point->readycount / (int)$point->total, 1);
-                $dates[] = $date;
-                $percentages[] = $value;
+                $x = number_format(42 + 308 * $index / (count($trend) - 1), 2, '.', '');
+                $y = number_format(112 - $value, 2, '.', '');
                 $trendrows[] = ['date' => $date, 'percent' => format_float($value, 1)];
+                $trendpoints[] = ['x' => $x, 'y' => $y];
+                $coordinates[] = $x . ',' . $y;
             }
-            $chart = new \core\chart_line();
-            $chart->set_labels($dates);
-            $series = new \core\chart_series(get_string('coursereadinesspercent', 'tool_coursecompliance'), $percentages);
-            $series->set_color('#198754');
-            $chart->add_series($series);
-            $chart->get_yaxis(0, true)->set_min(0);
-            $chart->get_yaxis(0, true)->set_max(100);
-            $trendchart = $output->render($chart);
         }
 
         $issues = [];
@@ -137,8 +126,10 @@ final class dashboard implements \renderable, \templatable {
             'hasdata' => $total > 0,
             'percent' => $percent,
             'states' => $states,
-            'readinesschart' => $readinesschart,
-            'trendchart' => $trendchart,
+            'segments' => $segments,
+            'trendchart' => count($trendpoints) >= 2,
+            'trendpoints' => $trendpoints,
+            'trendline' => implode(' ', $coordinates),
             'trendrows' => $trendrows,
             'trendscope' => $anchor ? format_string($anchor->profilename) . ' / ' . format_string(
                 $anchor->categoryname ?? ('#' . $anchor->categoryid)

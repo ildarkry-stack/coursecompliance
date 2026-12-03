@@ -99,6 +99,9 @@ foreach ($profiles as $profile) {
             );
         }
     }
+    if (!empty($config['customonly'])) {
+        $targetchips = [html_writer::span(get_string('customcheck_only', 'tool_coursecompliance'), 'cc-chip')];
+    }
     if (!$targetchips) {
         $targetchips[] = html_writer::span(get_string('courseonlyprofile', 'tool_coursecompliance'), 'cc-chip');
     }
@@ -138,6 +141,11 @@ foreach ($profiles as $profile) {
     }
 
     $actions = [];
+    $actions[] = html_writer::link(
+        new moodle_url('/admin/tool/coursecompliance/custom_checks.php', ['profileid' => $profile->id]),
+        get_string('customchecks', 'tool_coursecompliance'),
+        ['class' => 'btn btn-sm btn-outline-primary']
+    );
     $actions[] = html_writer::link(
         new moodle_url('/admin/tool/coursecompliance/blueprint_rules.php', ['profileid' => $profile->id]),
         get_string('configurestandard', 'tool_coursecompliance'),

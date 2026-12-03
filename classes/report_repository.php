@@ -46,7 +46,8 @@ final class report_repository {
         $select = "SELECT r.*, c.fullname, c.shortname, cm.id AS cmid $from
              LEFT JOIN {modules} m ON m.name = r.component
              LEFT JOIN {course_modules} cm ON cm.course = r.courseid
-                       AND cm.module = m.id AND cm.instance = r.objectid
+                       AND ((r.component = 'activity' AND cm.id = r.objectid)
+                            OR (r.component <> 'activity' AND cm.module = m.id AND cm.instance = r.objectid))
                  WHERE $where
               ORDER BY CASE r.severity WHEN 'critical' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END,
                        c.fullname, r.rulecode, r.id";

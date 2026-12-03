@@ -56,8 +56,20 @@
             <section class="cc-dashboard-panel h-100">
                 <h3 class="h5">{{#str}}coursereadinessreport, tool_coursecompliance{{/str}}</h3>
                 {{#hasdata}}
-                <div class="cc-dashboard-percent">{{percent}}% <span class="small text-muted fw-normal">{{#str}}ready, tool_coursecompliance{{/str}}</span></div>
-                <div class="cc-dashboard-chart">{{{readinesschart}}}</div>
+                <div class="cc-dashboard-ring" role="img" aria-label="{{#str}}coursereadinesspercent, tool_coursecompliance{{/str}}: {{percent}}%">
+                    <svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+                        <circle cx="80" cy="80" r="61" fill="none" stroke="#e3e8ef" stroke-width="19"/>
+                        {{#segments}}
+                        <circle class="cc-dashboard-ring-{{tone}}" cx="80" cy="80" r="61" pathLength="100"
+                                fill="none" stroke-width="19" stroke-dasharray="{{length}} 100"
+                                stroke-dashoffset="{{offset}}" transform="rotate(-90 80 80)"/>
+                        {{/segments}}
+                    </svg>
+                    <div class="cc-dashboard-ring-label">
+                        <strong aria-hidden="true">{{percent}}%</strong>
+                        <span class="small text-muted">{{#str}}ready, tool_coursecompliance{{/str}}</span>
+                    </div>
+                </div>
                 <ul class="list-unstyled mb-0">
                     {{#states}}
                     <li class="cc-dashboard-state d-flex align-items-center gap-2">
@@ -80,7 +92,24 @@
                 <p class="text-muted small">{{#str}}dashboard_trendhelp, tool_coursecompliance{{/str}}</p>
                 {{#trendscope}}<p class="small fw-semibold">{{trendscope}}</p>{{/trendscope}}
                 {{#trendchart}}
-                <div class="cc-dashboard-chart">{{{trendchart}}}</div>
+                <div class="cc-dashboard-chart">
+                    <svg class="cc-dashboard-trend-svg" viewBox="0 0 370 135" aria-hidden="true" focusable="false">
+                        <g class="cc-dashboard-grid">
+                            <path d="M42 12 H350 M42 37 H350 M42 62 H350 M42 87 H350 M42 112 H350"/>
+                        </g>
+                        <g class="cc-dashboard-axis">
+                            <text x="34" y="16">100%</text>
+                            <text x="34" y="41">75%</text>
+                            <text x="34" y="66">50%</text>
+                            <text x="34" y="91">25%</text>
+                            <text x="34" y="116">0%</text>
+                        </g>
+                        <polyline class="cc-dashboard-line" points="{{trendline}}" fill="none"/>
+                        {{#trendpoints}}
+                        <circle class="cc-dashboard-point" cx="{{x}}" cy="{{y}}" r="3"/>
+                        {{/trendpoints}}
+                    </svg>
+                </div>
                 <details>
                     <summary class="small">{{#str}}dashboard_trendtable, tool_coursecompliance{{/str}}</summary>
                     <table class="table table-sm mb-0">
