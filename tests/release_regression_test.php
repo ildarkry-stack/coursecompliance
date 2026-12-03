@@ -237,11 +237,12 @@ final class release_regression_test extends \advanced_testcase {
         $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id]);
         $othercourse = $this->getDataGenerator()->create_course();
         $otherquiz = $this->getDataGenerator()->create_module('quiz', ['course' => $othercourse->id]);
-        foreach ([
+        $cases = [
             ['activity', $quiz->cmid],
             ['quiz', $quiz->id],
             ['activity', $otherquiz->cmid],
-        ] as [$component, $objectid]) {
+        ];
+        foreach ($cases as [$component, $objectid]) {
             $DB->insert_record('tool_coursecompliance_result', (object)[
                 'scanid' => $scanid, 'courseid' => $course->id, 'component' => $component,
                 'assessmenttype' => 'course', 'rulecode' => 'CUSTOM_LINK_TEST', 'severity' => 'warning',
